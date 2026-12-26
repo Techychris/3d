@@ -2,10 +2,10 @@
 
 Play: https://techychris.github.io/3d/
 
-Browser game built with three.js r187. Fight through 3 floors of floating-island rooms, pick 1 of 3 blessings at each shrine, and beat the Slime King, Stone Golem and Necromancer.
+Browser game built with three.js r187. Fight through 3 floors of floating-island rooms, pick 1 of 3 blessings at each shrine, and beat three of four bosses (Slime King, Stone Golem, Necromancer, Dragon Whelp).
 
 **Controls**
-- Desktop: WASD to move, mouse to aim, J or left click to attack, Space or K to dodge, L to bash, Esc to pause.
+- Desktop: WASD to move, mouse to aim, J or left click to attack, Space or K to dodge, L to bash, I or Tab for inventory, Q for a potion, E for a fire bomb, Esc to pause.
 - Phone: play in landscape, with an on-screen stick and buttons.
 
 ## What's in v1.7.2
@@ -35,16 +35,16 @@ Browser game built with three.js r187. Fight through 3 floors of floating-island
 - Phones: on short screens the HUD shrinks into the corners, touch buttons are smaller and see-through, and the camera pulls back and shifts the room left so the HUD stops covering the action.
 
 ## What's in v1.4.1
-- Door signs redrawn: flat medallions that face the camera, with the same line icons the HUD uses (crossed swords, skull, chest, campfire, crown, stairs), a ring in the room type's colour and a pointer down at the door. See `screenshots/door-signs-v1.4.1.png`.
+- Door signs redrawn: flat medallions that face the camera, with the same line icons the HUD uses (crossed swords, skull, chest, campfire, crown, stairs), a ring in the room type's colour and a pointer down at the door. See [`screenshots/door-signs-v1.4.1.png`](https://github.com/Techychris/3d/blob/gh-pages/screenshots/door-signs-v1.4.1.png).
 
 ## What's in v1.4
-- Rebuilt character models with jointed limbs: the hero, skeleton grunt, skeleton knight, goblin archer, armoured brute, cultist, Stone Golem and Necromancer. See `screenshots/pose-sheet-v1.4.png`.
+- Rebuilt character models with jointed limbs: the hero, skeleton grunt, skeleton knight, goblin archer, armoured brute, cultist, Stone Golem and Necromancer. See [`screenshots/pose-sheet-v1.4.png`](https://github.com/Techychris/3d/blob/gh-pages/screenshots/pose-sheet-v1.4.png).
 - Real animation: characters walk with a leg and arm cycle, raise their weapon through the windup, strike, and recover. The hero swings the sword arm, punches with the shield on a bash and tucks into the dodge.
 - The other creatures (slimes, rats, bat, spider, wisp, mushroom, scorpion, imp, totem, ghost) now react to what they are doing: they crouch, swell, flare or cock a tail before an attack and scuttle faster while moving.
 - Not changed: props, tiles, pickups, and the unused heroes.
 
 ## What's in v1.3
-- Bridged islands: a room can now be 2 to 4 small islands joined by stone bridges (2 tiles wide), generated from the seed. See `screenshots/bridged-room-v1.3.png`.
+- Bridged islands: a room can now be 2 to 4 small islands joined by stone bridges (2 tiles wide), generated from the seed. See [`screenshots/bridged-room-v1.3.png`](https://github.com/Techychris/3d/blob/gh-pages/screenshots/bridged-room-v1.3.png).
 - About 47% of combat rooms are bridged (chance 0.4, 0.5, 0.6 on floors 1, 2, 3). The first room of a run and boss rooms stay one island.
 - Bridges never hold props, hazards, spawns or exits. The start and the exits sit on outer edges, so most rooms make you cross.
 - Walls stand only on edges that face open sky, so they never hide a gap or a bridge.
@@ -52,11 +52,11 @@ Browser game built with three.js r187. Fight through 3 floors of floating-island
 
 ## What's in v1.2.1
 - Restored two things the v1.2 build had dropped: the frameless HUD with minimap, and room dressing (banners, battlements, glowing guide lines, waterfalls).
-- State that moves through stages now lives in explicit tables (`source/src/core/fsm.js`): game flow, room, player, sword swing, enemies, bosses, telegraphs. See "State machines" in `source/CONTRACT.md`.
+- State that moves through stages now lives in explicit tables ([`source/src/core/fsm.js`](https://github.com/Techychris/3d/blob/gh-pages/source/src/core/fsm.js)): game flow, room, player, sword swing, enemies, bosses, telegraphs. See "State machines" in [`source/CONTRACT.md`](https://github.com/Techychris/3d/blob/gh-pages/source/CONTRACT.md).
 - The death pause runs on the game clock, and the hero now falls over when defeated.
 
 ## What's in v1.2
-- 14 new props (74 assets in total): dusk tree, lantern post, crates, glowcap mushrooms, sarcophagus, burial urns, bone pile, crystal cluster, rune stone, telescope, well, banner, signpost, anvil. See `screenshots/new-props-v1.2.png`.
+- 14 new props (74 assets in total): dusk tree, lantern post, crates, glowcap mushrooms, sarcophagus, burial urns, bone pile, crystal cluster, rune stone, telescope, well, banner, signpost, anvil. See [`screenshots/new-props-v1.2.png`](https://github.com/Techychris/3d/blob/gh-pages/screenshots/new-props-v1.2.png).
 - Each floor now draws from 6 or 7 props instead of 3, so rooms repeat less: ruins get trees, lanterns, crates and mushrooms; the crypt gets sarcophagi, urns and bones; the spire gets crystals, rune stones, telescopes and bookshelves.
 - The camp has a well, an anvil, two banners by the portal, a signpost, a lantern, a tree and crates.
 - 3 new enemies, using models that were built but never spawned: Ruin scorpion (floors 1 and 2; circles, then stings along a short line), Fire imp (floors 2 and 3; one fireball straight at you and one wide), Hex totem (floor 3; never moves, pulses a circle around itself).
@@ -70,10 +70,10 @@ Browser game built with three.js r187. Fight through 3 floors of floating-island
 - Add `?q=low` to the URL to force the low-quality preset on slow devices.
 
 ## UI design system
-The UI looks come from the Dusk Isles UI design system: `src/ui/design-system/tokens.css` and `components.css` are the same files the design system publishes; `src/ui/layout.css` only positions them over the game. Icons live in `src/ui/icons.js` (34 line icons, `currentColor`). `node tests/gate.cjs <url>` runs the component gate (contrast, 4px grid, radii, motion, focus, hover, keyboard) on the UI demo pages (`tests/ui-demo.html?s=hub|hud|shrine|recap|settings|codex|pause`).
+The UI looks come from the Dusk Isles UI design system: `src/ui/design-system/tokens.css` and `components.css` are the same files the design system publishes; `src/ui/layout.css` only positions them over the game. Icons live in `src/ui/icons.js` (38 line icons, `currentColor`). `node tests/gate.cjs <url>` runs the component gate (contrast, 4px grid, radii, motion, focus, hover, keyboard) on the UI demo pages (`tests/ui-demo.html?s=hub|hud|shrine|recap|settings|codex|pause`).
 
 ## Source and tests
-This branch holds the built site at the root (`index.html`, `game.js`) and everything else in `source/`.
+The `gh-pages` branch holds the built site at the root (`index.html`, `game.js`) and everything else in `source/`.
 
 ```
 cd source
