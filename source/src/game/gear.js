@@ -22,6 +22,19 @@ export const GEAR = {
   "wind-anklet": { name: "Wind Anklet", slot: "trinket", mods: { moveSpeed: 0.35 } },
   "heart-locket": { name: "Heart Locket", slot: "trinket", mods: { maxHp: 12 } },
 };
+// Legendary pieces: one of a kind, never scaled, each with a power no ordinary gear has. `text` is what the player reads.
+export const LEGENDARY = {
+  "sunfire-greatsword": { name: "Sunfire Greatsword", slot: "weapon", mods: { damage: 8, burnPct: 0.12 }, text: "+8 damage. Every hit sets foes burning" },
+  "reapers-edge": { name: "Reaper's Edge", slot: "weapon", mods: { critChance: 0.15, critMult: 0.5, bleedPct: 0.15 }, text: "+15% crit chance, +50% crit damage. Crits make foes bleed" },
+  "wardens-aegis": { name: "Warden's Aegis", slot: "armour", mods: { maxHp: 40, roomShield: 0.2, shieldOnDodge: 1 }, text: "+40 max health. Start each room shielded; dodging through an attack refills the shield" },
+  "stormstride-boots": { name: "Stormstride Boots", slot: "armour", mods: { maxHp: 10, moveSpeed: 0.8, dodgeCooldown: -0.2 }, text: "+10 max health, +19% move speed, dodge recovers 0.2s sooner" },
+  "winter-heart": { name: "Winter Heart", slot: "trinket", mods: { maxHp: 15, slowPct: 0.25, freezeEvery: 4 }, text: "+15 max health. Hits chill foes; every 4th hit freezes" },
+  "moth-kings-lantern": { name: "Moth King's Lantern", slot: "trinket", mods: { damage: 3, summons: 1 }, text: "+3 damage. A spirit fights beside you" },
+};
+// A drop is legendary when its roll (random 0..1, minus the source's bonus, minus 0.1 per floor past the first, up to 0.4)
+// falls below this. So plain drops on floor 1 never are; a floor 3 boss drop is about one time in three.
+export const LEGENDARY_BELOW = -0.21;
+
 export const CONSUMABLES = {
   potions: { name: "Health potion", desc: "Restores 40% of your max health.", icon: "potion", key: "Q" },
   bombs: { name: "Fire bomb", desc: "Blasts every foe within 3 tiles.", icon: "bomb", key: "E" },
@@ -33,6 +46,8 @@ const round = (k, v) => (k === "maxHp" || k === "damage" ? Math.round(v) : Math.
 // Everything known about a stored piece, or null if the string is not a real piece.
 export function gearInfo(str) {
   const [id, rarity] = String(str).split(":"), base = GEAR[id], R = RARITIES[rarity];
+  const L = rarity === "legendary" && LEGENDARY[id];
+  if (L) return { key: `${id}:legendary`, id, rarity, rarityName: "Legendary", slot: L.slot, name: L.name, mods: { ...L.mods }, effect: L.text };
   if (!base || !R) return null;
   const mods = {};
   for (const [k, v] of Object.entries(base.mods)) mods[k] = round(k, v < 0 ? v : v * R.mul); // drawbacks do not grow with rarity
@@ -42,7 +57,8 @@ export function gearInfo(str) {
 // A random piece. Deeper floors and better sources (bonus 0..1: chests, bosses) roll rarer gear.
 export function rollGear(rng, floor = 1, bonus = 0) {
   const ids = Object.keys(GEAR), id = ids[rng.int(0, ids.length - 1)];
-  const r = rng() - bonus - (floor - 1) * 0.1;
+  const r = rng() - bonus - Math.min(4, floor - 1) * 0.1;
+  if (r < LEGENDARY_BELOW) { const ls = Object.keys(LEGENDARY); return `${ls[rng.int(0, ls.length - 1)]}:legendary`; }
   return `${id}:${r < 0.12 ? "epic" : r < 0.45 ? "rare" : "common"}`;
 }
 

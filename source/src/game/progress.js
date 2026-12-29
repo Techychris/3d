@@ -2,6 +2,7 @@
 import { hashString } from "../core/rng.js";
 import { CLASS_IDS, classOf } from "./classes.js";
 import { newInventory, normalizeInventory } from "./gear.js";
+import { newTally, normalizeTally, normalizeAch } from "./achievements.js";
 
 const KEY = "dusk-roguelite-v1";
 const SAVE_VERSION = 1;
@@ -18,7 +19,7 @@ export function defaultSettings() {
   return { quality: "auto", shake: true, flashes: true, blur: true, music: 0.6, sfx: 0.8, screenRelative: true };
 }
 export function defaultMeta() {
-  return { currency: 0, upgrades: { vigor: 0 }, endings: [], codex: [], cls: "warrior", runsStarted: 0, runsWon: 0, settings: defaultSettings() };
+  return { currency: 0, upgrades: { vigor: 0 }, endings: [], codex: [], bestFloor: 0, ach: [], tally: newTally(), cls: "warrior", runsStarted: 0, runsWon: 0, settings: defaultSettings() };
 }
 
 // In-memory fallback (also the only store in node or when storage is blocked).
@@ -46,7 +47,8 @@ export function normalizeMeta(m) {
   return {
     currency: Math.floor(num(m.currency, 0, 0)),
     upgrades: { vigor: Math.floor(num(m.upgrades && m.upgrades.vigor, 0, 0, VIGOR_MAX)) },
-    endings: strs(m.endings), codex: strs(m.codex), cls: CLASS_IDS.includes(m.cls) ? m.cls : "warrior",
+    endings: strs(m.endings), codex: strs(m.codex), bestFloor: Math.floor(num(m.bestFloor, 0, 0)),
+    ach: normalizeAch(m.ach), tally: normalizeTally(m.tally), cls: CLASS_IDS.includes(m.cls) ? m.cls : "warrior",
     runsStarted: Math.floor(num(m.runsStarted, 0, 0)), runsWon: Math.floor(num(m.runsWon, 0, 0)),
     settings: {
       quality: ["auto", "low", "medium", "high"].includes(s.quality) ? s.quality : d.settings.quality,
@@ -61,13 +63,13 @@ function normalizeRun(r) {
   if (!(typeof r.seed === "string" || typeof r.seed === "number")) return null;
   if (!Array.isArray(r.items)) return null;
   return {
-    seed: r.seed, floor: Math.floor(num(r.floor, 1, 1, 3)), room: Math.floor(num(r.room, 0, 0, 99)),
+    seed: r.seed, floor: Math.floor(num(r.floor, 1, 1, 999)), room: Math.floor(num(r.room, 0, 0, 99)),
     items: strs(r.items), runCurrency: Math.floor(num(r.runCurrency, 0, 0)),
     hp: r.hp === null || r.hp === undefined ? null : num(r.hp, null, 0),
     hero: typeof r.hero === "string" ? r.hero : "hero-warrior", cls: CLASS_IDS.includes(r.cls) ? r.cls : "warrior",
     startedAt: num(r.startedAt, 0),
     inv: normalizeInventory(r.inv),
-    daily: !!r.daily, roomDone: !!r.roomDone, hitsTaken: Math.floor(num(r.hitsTaken, 0, 0)), embers: Math.floor(num(r.embers, 0, 0)),
+    daily: !!r.daily, endless: !!r.endless, roomDone: !!r.roomDone, hitsTaken: Math.floor(num(r.hitsTaken, 0, 0)), embers: Math.floor(num(r.embers, 0, 0)),
     roomType: ROOM_KINDS.includes(r.roomType) ? r.roomType : "combat", path: strs(r.path).filter((t) => ROOM_KINDS.includes(t)).slice(0, 12),
   };
 }
@@ -84,7 +86,7 @@ export function resetProgress() {
 }
 
 export function newRun(seed, cls = "warrior") {
-  return { seed, floor: 1, room: 0, items: [], runCurrency: 0, hp: null, hero: classOf(cls).hero, cls: classOf(cls).id, inv: newInventory(), startedAt: Date.now(), daily: false, roomDone: false, hitsTaken: 0, embers: 0, roomType: "combat", path: [] };
+  return { seed, floor: 1, room: 0, items: [], runCurrency: 0, hp: null, hero: classOf(cls).hero, cls: classOf(cls).id, inv: newInventory(), startedAt: Date.now(), daily: false, endless: false, roomDone: false, hitsTaken: 0, embers: 0, roomType: "combat", path: [] };
 }
 
 export function upgradeCost(meta, which) {

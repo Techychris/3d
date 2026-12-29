@@ -87,19 +87,19 @@ export function computeStats(itemIds, meta, mods = []) {
   s.maxHp = Math.max(20, s.maxHp); s.attackRate = Math.max(0.6, s.attackRate); s.damage = Math.max(1, s.damage);
   const c = tagCounts(itemIds);
   const n = (t) => c[t] || 0;
-  if (n("fire") >= 2) s.burnPct = 0.10;
+  if (n("fire") >= 2) s.burnPct = Math.max(s.burnPct, 0.10);         // max: legendary gear can already grant these
   if (n("fire") >= 3) s.burnSpread = true;
-  if (n("frost") >= 2) s.slowPct = 0.2;
+  if (n("frost") >= 2) s.slowPct = Math.max(s.slowPct, 0.2);
   if (n("frost") >= 3) s.freezeEvery = 4;
-  if (n("bleed") >= 2) s.bleedPct = 0.15;
+  if (n("bleed") >= 2) s.bleedPct = Math.max(s.bleedPct, 0.15);
   if (n("bleed") >= 3) s.bleedAmp = 0.15;
   if (n("crit") >= 2) s.critChance += 0.10;
   if (n("crit") >= 3) s.critMult += 0.5;
-  if (n("shield") >= 2) s.roomShield = 0.15;
+  if (n("shield") >= 2) s.roomShield = Math.max(s.roomShield, 0.15);
   if (n("shield") >= 3) s.shieldOnDodge = true;
   if (n("speed") >= 2) s.moveSpeed *= 1.1;
   if (n("speed") >= 3) s.dodgeCooldown *= 0.7;
-  if (n("summon") >= 2) s.summons = 1;
+  if (n("summon") >= 2) s.summons = Math.max(s.summons, 1);
   if (n("summon") >= 3) s.summons = 2;
   const vigor = Math.max(0, Math.min(2, (meta && meta.upgrades && meta.upgrades.vigor) | 0));
   s.maxHp = Math.round(s.maxHp * (1 + 0.05 * vigor));

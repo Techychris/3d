@@ -82,14 +82,9 @@ export function createActor(world, cfg) {
   const group = new world.THREE.Group();
   group.rotation.order = "YXZ";
   group.add(asset.group);
-  // Red aura on the ground under every hostile actor: a soft disc and a bright ring, sized to its body.
-  const T = world.THREE, r = cfg.radius;
-  const auraMat = (opacity) => new T.MeshBasicMaterial({ color: AURA_COLOR, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false });
-  const aura = new T.Group(); aura.name = "aura"; aura.position.y = 0.03;
-  const glow = new T.Mesh(new T.CircleGeometry(r * 1.9, 24).rotateX(-Math.PI / 2), auraMat(0.16));
-  const ring = new T.Mesh(new T.RingGeometry(r * 1.45, r * 1.7, 28).rotateX(-Math.PI / 2), auraMat(0.55));
-  glow.name = ring.name = "aura"; ring.position.y = 0.005;
-  aura.add(glow, ring);
+  // Red aura around every hostile actor: the vfx-enemy-aura asset, sized to the body and standing on the ground.
+  const auraAsset = makeAsset("vfx-enemy-aura"), aura = auraAsset.group;
+  const auraR = cfg.radius * 1.35 + 0.12, auraH = asset.meta.height * (cfg.scale || 1) * 1.05;
   group.add(aura);
   world.add(group);
   const e = {
@@ -98,7 +93,7 @@ export function createActor(world, cfg) {
     dead: false, status: { burnT: 0, burnDps: 0, slowT: 0, slowPct: 0, frozenT: 0, bleedT: 0, bleedDps: 0, stunT: 0 },
     speedMul: 1, group, asset, world, yaw: cfg.yaw || 0, pitch: 0, sx: 1, sy: 1, baseScale: cfg.scale || 1,
     state: "idle", t: 0, cd: 0, tels: [], brain: null, def: null, _done: false, guard: false,
-    aura, dmgMul: 1, act: "idle", k: 0, mv: 0, px: cfg.x, pz: cfg.z, // what the model is told: its act, 0..1 through it, and how fast it walks
+    aura, auraAsset, auraR, auraH, dmgMul: 1, act: "idle", k: 0, mv: 0, px: cfg.x, pz: cfg.z, // what the model is told: its act, 0..1 through it, and how fast it walks
   };
   e.hp = cfg.hp;
   e.update = (w, dt) => updateActor(e, w, dt);
@@ -109,10 +104,10 @@ export function createActor(world, cfg) {
 }
 
 function sync(e) {
-  // the aura stays flat on the ground while the body hops, hovers or squashes, and breathes slowly
-  e.aura.position.y = (0.03 - e.y) / (e.baseScale * e.sy);
-  const pulse = 1 + 0.08 * Math.sin(e.world.time * 4 + e.x + e.z);
-  e.aura.scale.set(pulse / e.sx, 1, pulse / e.sx);
+  // the aura keeps its own size and stays standing on the ground while the body hops, hovers or squashes
+  const gs = e.baseScale;
+  e.aura.position.y = -e.y / (gs * e.sy);
+  e.aura.scale.set(e.auraR / (gs * e.sx), e.auraH / (gs * e.sy), e.auraR / (gs * e.sx));
   e.group.position.set(e.x, e.y, e.z);
   e.group.rotation.y = e.yaw;
   e.group.rotation.x = e.pitch;
@@ -136,10 +131,10 @@ function updateActor(e, w, dt) {
   e.mv += (Math.min(1, sp) - e.mv) * Math.min(1, dt * 12);
   POSE.move = e.mv; POSE.act = e.act; POSE.k = e.k;
   e.asset.update(w.time, POSE);
+  e.auraAsset.update(w.time + e.px * 0.37); // offset so neighbours do not flicker in step
   sync(e);
 }
 const POSE = { move: 0, act: "idle", k: 0 };
-const AURA_COLOR = 0xff3d5a; // the danger red used by telegraphs
 
 function separate(e, w) {
   const list = w.enemies;

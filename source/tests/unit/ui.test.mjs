@@ -386,7 +386,7 @@ describe("showHub", () => {
     assert.equal(screen.hidden, false);
     assert.equal(screen.getAttribute("aria-label"), "Camp");
     assert.equal(q("h1", screen).textContent, "Dusk Camp");
-    assert.deepEqual(qa(".stat > span:last-child", screen).map((s) => s.textContent), ["50", "2 of 3", "1 of 2"]);
+    assert.deepEqual(qa(".stat > span:last-child", screen).map((s) => s.textContent), ["50", "2 of 3", "1 of 2", "None yet"]);
     button("Start run").click();
     button("Daily seed run").click();
     button("Codex").click();
@@ -416,7 +416,7 @@ describe("showHub", () => {
     ui.showHub();
     assert.equal(q("h1").textContent, "Dusk Camp");
     assert.equal(button("Vigor maxed").disabled, true);
-    assert.deepEqual(qa(".stat > span:last-child").map((s) => s.textContent), ["0", "0 of 3", "0 of 2"]);
+    assert.deepEqual(qa(".stat > span:last-child").map((s) => s.textContent), ["0", "0 of 3", "0 of 2", "None yet"]);
     button("Start run").click();
     button("Settings").click();
   });
