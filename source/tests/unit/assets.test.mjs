@@ -73,7 +73,7 @@ function meshesOf(group) {
 
 test("ASSETS registers exactly the 75 modules in src/assets, each keyed by its meta id", () => {
   const files = fs.readdirSync(ASSET_DIR).filter((f) => f.endsWith(".js")).map((f) => f.slice(0, -3)).sort();
-  assert.equal(files.length, 74);
+  assert.equal(files.length, 75);
   assert.deepEqual(ALL_IDS, files);
   for (const id of ALL_IDS) assert.equal(ASSETS[id].meta.id, id, `${id} meta.id matches its key`);
 });

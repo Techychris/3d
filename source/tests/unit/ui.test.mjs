@@ -814,6 +814,27 @@ describe("showSettings", () => {
   });
 });
 
+describe("showAchievements", () => {
+  const list = [{ name: "First Blood", how: "Defeat an enemy", done: true }, { name: "Deep Diver", how: "Reach floor 6", done: false }];
+  it("counts what is unlocked, marks it, and closes from the button and Escape", () => {
+    const closes = [];
+    ui.showAchievements(list, { onClose: () => closes.push(1) });
+    const screen = overlay();
+    assert.equal(screen.getAttribute("aria-label"), "Achievements");
+    assert.ok(qa("p", screen).some((p) => p.textContent === "1 of 2 unlocked"));
+    assert.equal(q(".ach.done h3", screen).textContent, "First Blood");
+    assert.equal(qa(".ach", screen).length, 2);
+    press("Escape");
+    button("Close").click();
+    assert.equal(closes.length, 2);
+  });
+  it("works with no arguments", () => {
+    ui.showAchievements();
+    button("Close").click();
+    assert.ok(qa("p", overlay()).some((p) => p.textContent === "0 of 0 unlocked"));
+  });
+});
+
 describe("showCodex", () => {
   const entries = [
     { name: "Ember Blade", seen: true, tags: ["fire"], desc: "Hot steel." },
