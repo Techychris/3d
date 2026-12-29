@@ -235,12 +235,13 @@ export function createUI(rootEl) {
       h("p", { class: "muted sub", text: "Gather by the fire, then step through the portal." }),
       h("div", { class: "row classes", role: "group", "aria-label": "Class" }, ...picks),
       h("p", { class: "muted clsblurb", text: cur ? cur.blurb : "" }),
-      h("div", { class: "row" }, ...starts, btn("Daily seed run", () => safe(o.onDaily), "", { icon: "daily" })),
+      h("div", { class: "row" }, ...starts, btn("Daily seed run", () => safe(o.onDaily), "", { icon: "daily" }), btn("Endless run", () => safe(o.onEndless), "", { icon: "stairs" })),
       h("div", { class: "stats" },
         h("div", { class: "stat", "data-component": "stat" }, h("span", { text: "Embers" }), coin(meta.currency)),
         h("div", { class: "stat", "data-component": "stat" }, h("span", { text: "Endings found" }), h("span", { text: endings + " of 3" })),
-        h("div", { class: "stat", "data-component": "stat" }, h("span", { text: "Vigor" }), h("span", { text: lvl + " of 2" }))),
-      h("div", { class: "row" }, up, btn("Codex", () => safe(o.onCodex), "", { icon: "codex" }), btn("Settings", () => safe(o.onSettings), "", { icon: "settings" }))));
+        h("div", { class: "stat", "data-component": "stat" }, h("span", { text: "Vigor" }), h("span", { text: lvl + " of 2" })),
+        h("div", { class: "stat", "data-component": "stat" }, h("span", { text: "Endless best" }), h("span", { text: meta.bestFloor ? "Floor " + meta.bestFloor : "None yet" }))),
+      h("div", { class: "row" }, up, btn("Codex", () => safe(o.onCodex), "", { icon: "codex" }), btn("Achievements", () => safe(o.onAchievements), "", { icon: "endings" }), btn("Settings", () => safe(o.onSettings), "", { icon: "settings" }))));
   }
 
   // ---------- shrine ----------
@@ -382,10 +383,22 @@ export function createUI(rootEl) {
       btn("Close", () => safe(o.onClose), "primary")));
   }
 
+  // ---------- achievements ----------
+  // list: [{ name, how, done }]
+  function showAchievements(list = [], o = {}) {
+    keyHandler = null;
+    escHandler = () => safe(o.onClose);
+    const done = list.filter((a) => a.done).length;
+    open(panel("achievements", "Achievements", h("h2", { text: "Achievements" }), h("p", { class: "muted", text: done + " of " + list.length + " unlocked" }),
+      h("div", { class: "achgrid" }, list.map((a) => h("div", { class: "entry ach" + (a.done ? " done" : ""), "data-component": "card" },
+        h("h3", { text: a.name }), h("p", { class: "muted", text: (a.done ? "Unlocked: " : "") + a.how })))),
+      btn("Close", () => safe(o.onClose), "primary")));
+  }
+
   let toastT = 0;
   return {
     hud: hudApi,
-    showHub, showShrine, showRecap, showPause, showSettings, showCodex, showInventory,
+    showHub, showShrine, showRecap, showPause, showSettings, showCodex, showAchievements, showInventory,
     showRotate(v) { rotate.hidden = !v; },
     showLoading(t) { loading.hidden = t == null || t === false; if (t) loadText.textContent = t; },
     toast(text) {

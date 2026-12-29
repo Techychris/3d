@@ -44,7 +44,7 @@ const GUARDED = [
   "prop-lantern-post", "prop-mushroom-patch", "prop-rune-stone", "prop-telescope", "prop-well",
   "tile-doorway-exit", "tile-floor-cracked", "tile-floor-grate", "tile-spike-trap", "tile-stairs-down",
   "tile-wall-torch", "tile-water",
-  "vfx-fireball", "vfx-telegraph-circle", "vfx-telegraph-cone",
+  "vfx-enemy-aura", "vfx-fireball", "vfx-telegraph-circle", "vfx-telegraph-cone",
 ];
 
 const r6 = (v) => Math.round(v * 1e6) / 1e6;
@@ -71,9 +71,9 @@ function meshesOf(group) {
 
 // --- Registry ---------------------------------------------------------------
 
-test("ASSETS registers exactly the 74 modules in src/assets, each keyed by its meta id", () => {
+test("ASSETS registers exactly the 75 modules in src/assets, each keyed by its meta id", () => {
   const files = fs.readdirSync(ASSET_DIR).filter((f) => f.endsWith(".js")).map((f) => f.slice(0, -3)).sort();
-  assert.equal(files.length, 74);
+  assert.equal(files.length, 75);
   assert.deepEqual(ALL_IDS, files);
   for (const id of ALL_IDS) assert.equal(ASSETS[id].meta.id, id, `${id} meta.id matches its key`);
 });

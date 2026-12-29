@@ -19,6 +19,7 @@ import { buildRoom, buildHub, FLOORS } from "./game/rooms.js";
 import { exitChoices, ROOM_TYPES } from "./game/route.js";
 import { ITEMS, computeStats, rollShrine, describeCard, tagCounts } from "./game/items.js";
 import * as P from "./game/progress.js";
+import * as ACH from "./game/achievements.js";
 import { createUI } from "./ui/ui.js";
 import { makeAsset } from "./engine/assets.js";
 
@@ -54,6 +55,16 @@ function go(ev) { if (!flow.send(ev)) throw new Error(`flow: ${ev} is not legal 
 const EXIT_LOCK = 0.6, DEATH_TIME = 0.9;
 let roomFlow = createMachine(ROOM_FLOW, "fight"), roomAge = 0;
 const inBossRoom = () => run.room >= ROOMS_PER_FLOOR;
+// Endless runs go past floor 3: the three floor themes repeat ("tier" 1..3) and each full lap ("loop") makes foes tougher.
+const tier = () => ((run.floor - 1) % FLOORS_PER_RUN) + 1, loop = () => Math.floor((run.floor - 1) / FLOORS_PER_RUN);
+let roomHits = 0;
+// Report something to the achievement rules; say what was unlocked and keep it.
+function achieve(ev) {
+  const got = ACH.record(meta, ev);
+  if (!got.length) return;
+  P.saveMeta(meta);
+  setTimeout(() => ui.toast(`Achievement: ${got.map((a) => a.name).join(", ")}`), 2500); // after the game's own toast, which it would replace
+}
 let run = null, room = null, hinted = -1;
 let runEmbers = 0, killerName = null, summons = [];
 const isTouch = matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
@@ -128,6 +139,8 @@ function showHubPanel() {
     onNew: () => { P.clearRun(); run = null; setStats(); spawnPlayer(room.playerStart); ui.toast("Saved run dropped. Pick a class and start fresh."); showHubPanel(); },
     onStart: () => startRun(null),
     onDaily: () => startRun(dailySeed(), true),
+    onEndless: () => startRun(`endless-${Date.now()}`, false, true),
+    onAchievements: () => ui.showAchievements(ACH.achievementList(meta), { onClose: showHubPanel }),
     onUpgrade: () => {
       const cost = P.upgradeCost(meta, "vigor");
       if (cost != null && meta.currency >= cost) { meta.currency -= cost; meta.upgrades.vigor = (meta.upgrades.vigor || 0) + 1; P.saveMeta(meta); audio.play("pickup"); ui.toast("Vigor raised: more max health"); }
@@ -140,12 +153,12 @@ function showHubPanel() {
 }
 
 // ---------------- run ----------------
-function startRun(seed, daily = false) {
+function startRun(seed, daily = false, endless = false) {
   if (!flow.send("START")) return;
   audio.unlock();
   const existing = P.loadRun();
   if (existing && !seed) run = existing;
-  else { run = P.newRun(seed || `run-${Date.now()}`, meta.cls); run.daily = daily; meta.runsStarted = (meta.runsStarted || 0) + 1; }
+  else { run = P.newRun(seed || `run-${Date.now()}`, meta.cls); run.daily = daily; run.endless = endless; meta.runsStarted = (meta.runsStarted || 0) + 1; }
   runEmbers = run.embers || 0; killerName = null;
   world.rng = createRng(`${run.seed}`);
   enterRoom();
@@ -159,19 +172,20 @@ function enterRoom() {
   const type = boss ? "boss" : (run.roomType || "combat");
   const exits = exitChoices(run.seed, run.floor, run.room, ROOMS_PER_FLOOR, type);
   world.rng = createRng(`${run.seed}:${run.floor}:${run.room}`);
-  room = buildRoom(world, { floor: run.floor, index: run.room, boss, seed: `${run.seed}:${run.floor}:${run.room}:${type}`, exits, roomType: boss ? undefined : type });
+  roomHits = 0;
+  room = buildRoom(world, { floor: tier(), index: run.room, boss, seed: `${run.seed}:${run.floor}:${run.room}:${type}`, exits, roomType: boss ? undefined : type });
   if (!room.exits) room.exits = [room.exit];
   R.addLampsFrom(room.group);
   R.setRoomFrame(room.cameraBounds || world.bounds);
-  backdrop.setTheme(run.floor);
+  backdrop.setTheme(tier());
   spawnPlayer(room.playerStart);
   const p = world.player;
   p.maxHp = world.stats.maxHp;
   p.hp = run.hp == null ? p.maxHp : Math.min(run.hp, p.maxHp);
   p.shield = (world.stats.roomShield || 0) * p.maxHp;
   if (boss) {
-    const id = bossOrder(run.seed)[run.floor - 1]; // three of the four bosses, in an order set by the seed
-    const bs = room.bossSpawn || { x: 0, z: -1.5 }; createBoss(world, id, bs.x, bs.z, run.floor);
+    const id = bossOrder(loop() ? `${run.seed}:${loop()}` : run.seed)[tier() - 1]; // three of the four bosses, in an order set by the seed
+    const bs = room.bossSpawn || { x: 0, z: -1.5 }; createBoss(world, id, bs.x, bs.z, tier());
     audio.play("boss"); ui.toast(`${BOSS_TYPES[id].name}`);
   } else {
     for (const s of room.spawns) createEnemy(world, s.type, s.x, s.z);
@@ -179,6 +193,9 @@ function enterRoom() {
     else if (type === "elite") ui.toast("Elite room: tougher foes, better reward");
     else if (type === "treasure") ui.toast("Treasure room: clear the guards, then open the chest");
     if (run.roomDone && room.chest) room.chest.open(); // resumed after the chest was already taken
+  }
+  if (loop()) for (const e of world.enemies) { // endless laps: +35% health and +20% damage per lap
+    e.maxHp = Math.round(e.maxHp * (1 + 0.35 * loop())); e.hp = e.maxHp; e.dmgMul *= 1 + 0.2 * loop();
   }
   for (let i = 0; i < (world.stats.summons || 0); i++) summons.push(makeSummon(i));
   roomFlow = createMachine(ROOM_FLOW, "fight"); roomAge = 0; hinted = -1; sealedHint = false;
@@ -228,11 +245,14 @@ function onRoomClear() {
 function onExit(i) {
   run.hp = world.player.hp;
   if (inBossRoom()) {
-    if (run.floor >= FLOORS_PER_RUN) return endRun(true);
+    if (run.floor >= FLOORS_PER_RUN && !run.endless) return endRun(true);
+    if (run.endless && tier() === FLOORS_PER_RUN) ui.toast(`Lap ${loop() + 1} cleared. The isles grow harsher`);
     go("ADVANCE");
     run.floor += 1; run.room = 0; run.roomType = "combat"; run.path = []; run.roomDone = false;
     run.hp = Math.min(world.stats.maxHp, run.hp + world.stats.maxHp * 0.3); // breather between floors
-    return enterRoom();
+    if (run.endless) meta.bestFloor = Math.max(meta.bestFloor || 0, run.floor);
+    enterRoom();
+    return achieve({ type: "floor", floor: run.floor, endless: !!run.endless });
   }
   const chosen = room.exits[i] ? room.exits[i].type : "combat";
   run.path = (run.path || []).concat(run.roomType || "combat");
@@ -247,6 +267,7 @@ function openShrine(rerolled = false, freeReroll = false) {
   const ids = rollShrine(world.rng, run.items, 3);
   const cards = ids.map(id => describeCard(id, run.items));
   ids.forEach(id => { if (!meta.codex.includes(id)) meta.codex.push(id); });
+  achieve({ type: "codex", count: meta.codex.length });
   ui.showShrine(cards, {
     rerollCost: freeReroll ? 0 : REROLL_COST, canReroll: !rerolled && (freeReroll || meta.currency >= REROLL_COST),
     onTake: (id) => {
@@ -258,7 +279,7 @@ function openShrine(rerolled = false, freeReroll = false) {
       nextRoom();
     },
     onReroll: () => { if (rerolled) return; if (freeReroll) { audio.play("coin"); return openShrine(true); } if (meta.currency >= REROLL_COST) { meta.currency -= REROLL_COST; audio.play("coin"); openShrine(true); } },
-    onSkip: () => { if (!flow.send("CHOSEN")) return; meta.currency += SKIP_REWARD; runEmbers += SKIP_REWARD; audio.play("coin"); nextRoom(); },
+    onSkip: () => { if (!flow.send("CHOSEN")) return; meta.currency += SKIP_REWARD; runEmbers += SKIP_REWARD; achieve({ type: "embers", amount: meta.currency }); audio.play("coin"); nextRoom(); },
   });
 }
 function nextRoom() { run.room += 1; run.embers = runEmbers; run.roomDone = false; enterRoom(); }
@@ -292,11 +313,14 @@ function useRoomFeature(p) {
 
 function endRun(won) {
   go(won ? "WIN" : "LOSE");
+  const wasEndless = run.endless;
+  if (wasEndless) meta.bestFloor = Math.max(meta.bestFloor || 0, run.floor);
   const p = world.player;
   const itemsLost = won ? [] : run.items.map(id => (ITEMS.find(i => i.id === id) || {}).name).filter(Boolean);
   const endingsNew = [];
   if (won) {
     meta.runsWon = (meta.runsWon || 0) + 1;
+    achieve({ type: "win", cls: run.cls });
     for (const id of P.endingsEarned({ won: true, hitsTaken: run.hitsTaken || 0, daily: !!run.daily })) {
       if (!meta.endings.includes(id)) { meta.endings.push(id); const e = P.ENDINGS.find(x => x.id === id); endingsNew.push(e ? e.name : id); }
     }
@@ -307,15 +331,16 @@ function endRun(won) {
   audio.play(won ? "pickup" : "death"); audio.startMusic("hub");
   ui.hud.show(false);
   ui.showRecap({ won, killer: killerName, tip, floor: run.floor, room: run.room, itemsLost, currencyKept: runEmbers, endingsNew }, {
-    onAgain: () => { run = null; startRun(null); },
+    onAgain: () => { run = null; startRun(wasEndless ? `endless-${Date.now()}` : null, false, wasEndless); },
     onHub: () => { run = null; enterHub(); },
   });
   run = null;
 }
 
 // ---------------- events ----------------
-world.events.on("player:hit", ({ amount }) => { if (run && amount > 0) { run.hitsTaken = (run.hitsTaken || 0) + 1; ui.hud.hurt(Math.min(1, amount / 20)); } });
-world.events.on("currency", ({ amount }) => { meta.currency += amount; runEmbers += amount; audio.play("coin"); });
+world.events.on("player:hit", ({ amount }) => { if (run && amount > 0) { roomHits += 1; run.hitsTaken = (run.hitsTaken || 0) + 1; ui.hud.hurt(Math.min(1, amount / 20)); } });
+world.events.on("currency", ({ amount }) => { meta.currency += amount; runEmbers += amount; audio.play("coin"); achieve({ type: "embers", amount: meta.currency }); });
+world.events.on("enemy:death", ({ enemy }) => { if (run) achieve({ type: "kill", boss: enemy.boss ? enemy.type : null, roomHits }); });
 world.events.on("player:death", ({ killer }) => { killerName = killer; flow.send("DIE"); }); // frame() ends the run after DEATH_TIME
 
 // ---------------- pause / settings ----------------
@@ -330,7 +355,7 @@ function resume() { if (flow.send("RESUME")) { ui.hideAll(); ui.hud.show(true); 
 function openInventory() { if (flow.is("run")) flow.send("PAUSE"); if (flow.is("paused")) showInventoryPanel(); }
 function showInventoryPanel() {
   const inv = run.inv, s = world.stats, view = (k) => { const g = GEAR.gearInfo(k); return g && { name: g.name, rarity: g.rarity, effect: g.effect }; };
-  const changed = (ok) => { if (!ok) return ui.toast("Your bag is full"); setStats(); world.player.syncMaxHp(world.stats.maxHp); audio.play("pickup"); save(); showInventoryPanel(); };
+  const changed = (ok) => { if (!ok) return ui.toast("Your bag is full"); setStats(); world.player.syncMaxHp(world.stats.maxHp); audio.play("pickup"); save(); achieve({ type: "equip", filled: GEAR.gearMods(inv).length }); showInventoryPanel(); };
   ui.showInventory({
     equip: GEAR.SLOTS.map(slot => ({ slot, slotName: GEAR.SLOT_NAMES[slot], item: view(inv.equip[slot]) })),
     bag: inv.bag.map(view), bagSize: GEAR.BAG_SIZE,
@@ -345,8 +370,9 @@ function showInventoryPanel() {
 // Drops go straight into the bag; with a full bag the piece is scrapped for embers.
 function giveGear(bonus) {
   const g = GEAR.gearInfo(GEAR.rollGear(world.rng, run.floor, bonus));
-  if (GEAR.addGear(run.inv, g.key)) ui.toast(`Found ${g.name} (${g.effect}). Open your bag to equip it`);
+  if (GEAR.addGear(run.inv, g.key)) ui.toast(`${g.rarity === "legendary" ? "Legendary! " : ""}Found ${g.name} (${g.effect}). Open your bag to equip it`);
   else { world.events.emit("currency", { amount: GEAR.SCRAP_EMBERS }); ui.toast(`Bag full: ${g.name} scrapped for ${GEAR.SCRAP_EMBERS} embers`); }
+  achieve({ type: "gear", rarity: g.rarity });
 }
 function giveConsumable(kind) { if (GEAR.addConsumable(run.inv, kind)) ui.toast(`Picked up a ${GEAR.CONSUMABLES[kind].name.toLowerCase()}`); }
 function useItem(kind) {
@@ -357,7 +383,9 @@ function useItem(kind) {
     p.heal(p.maxHp * GEAR.POTION_HEAL);
     world.fx.burst(p.x, 0.6, p.z, 0x6fe0c0, 18, 1.4);
   } else {
-    for (const e of world.enemies) if (!e.dead && Math.hypot(e.x - p.x, e.z - p.z) <= GEAR.BOMB_RADIUS + e.radius) damageEnemy(world, e, GEAR.BOMB_DAMAGE, { heavy: true });
+    const hit = world.enemies.filter((e) => !e.dead && Math.hypot(e.x - p.x, e.z - p.z) <= GEAR.BOMB_RADIUS + e.radius);
+    for (const e of hit) damageEnemy(world, e, GEAR.BOMB_DAMAGE, { heavy: true });
+    achieve({ type: "bomb", kills: hit.filter((e) => e.dead).length });
     world.fx.burst(p.x, 0.5, p.z, 0xffb060, 60, 7); world.shake(0.35); audio.play("slam");
   }
   run.inv[kind] -= 1; audio.play("pickup"); save();

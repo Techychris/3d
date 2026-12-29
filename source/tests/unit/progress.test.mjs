@@ -48,7 +48,7 @@ describe("constants and defaults", () => {
   it("builds default settings and default meta", () => {
     assert.deepEqual(P.defaultSettings(), { quality: "auto", shake: true, flashes: true, blur: true, music: 0.6, sfx: 0.8, screenRelative: true });
     assert.deepEqual(P.defaultMeta(), {
-      currency: 0, upgrades: { vigor: 0 }, endings: [], codex: [], cls: "warrior", runsStarted: 0, runsWon: 0, settings: P.defaultSettings(),
+      currency: 0, upgrades: { vigor: 0 }, endings: [], codex: [], bestFloor: 0, ach: [], tally: { kills: 0, bosses: [], classWins: [] }, cls: "warrior", runsStarted: 0, runsWon: 0, settings: P.defaultSettings(),
     });
   });
 });
@@ -185,9 +185,10 @@ describe("normalizeRun (through saveRun/loadRun)", () => {
     assert.equal(P.loadRun().seed, 99);
   });
 
-  it("clamps floor to 1..3 and defaults it when missing", () => {
+  it("clamps floor to 1..999 (endless runs go deep) and defaults it when missing", () => {
     P.saveRun(run({ floor: 0 })); assert.equal(P.loadRun().floor, 1);
-    P.saveRun(run({ floor: 9 })); assert.equal(P.loadRun().floor, 3);
+    P.saveRun(run({ floor: 9 })); assert.equal(P.loadRun().floor, 9);
+    P.saveRun(run({ floor: 5000 })); assert.equal(P.loadRun().floor, 999);
     P.saveRun(run({ floor: 2.7 })); assert.equal(P.loadRun().floor, 2);
     P.saveRun(run({ floor: undefined })); assert.equal(P.loadRun().floor, 1);
   });
@@ -290,7 +291,7 @@ describe("newRun", () => {
     try {
       assert.deepEqual(P.newRun("seed-7"), {
         seed: "seed-7", floor: 1, room: 0, items: [], runCurrency: 0, hp: null, hero: "hero-warrior", cls: "warrior", inv: { equip: { weapon: null, armour: null, trinket: null }, bag: [], potions: 1, bombs: 0 },
-        startedAt: 1234, daily: false, roomDone: false, hitsTaken: 0, embers: 0, roomType: "combat", path: [],
+        startedAt: 1234, daily: false, endless: false, roomDone: false, hitsTaken: 0, embers: 0, roomType: "combat", path: [],
       });
     } finally {
       t.mock.timers.reset();

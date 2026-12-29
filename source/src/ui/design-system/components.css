@@ -219,3 +219,9 @@
 @media (max-width:700px){.dusk-ui .invcols{grid-template-columns:1fr}}
 @media (max-height:480px){.dusk-ui .belt{margin-top:var(--space-4)}.dusk-ui .beltbtn{min-height:30px;padding:0 6px}.dusk-ui .inventory h3{margin-top:var(--space-4)}.dusk-ui .gear{padding:var(--space-4) var(--space-8)}}
 .dusk-ui .hud.touch .beltbtn{min-height:38px;min-width:44px;justify-content:center}
+.dusk-ui .gear.legendary{border-color:var(--danger);border-left-color:var(--danger);box-shadow:0 0 0 1px var(--danger) inset,0 0 14px #ff3d5a55}
+.dusk-ui .gear.legendary .gname{color:var(--title)}
+.dusk-ui .achievements{width:min(820px,100%)}
+.dusk-ui .achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--space-12);overflow:auto}
+.dusk-ui .ach{opacity:.55}
+.dusk-ui .ach.done{opacity:1;border-color:var(--title)}
